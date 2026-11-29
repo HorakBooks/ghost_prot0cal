@@ -1,0 +1,1494 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>GHOST PROTOCOL — Game Design Document</title>
+<style>
+  :root {
+    --bg:      #16181d;
+    --panel:   #1d2026;
+    --panel-2: #262a32;
+    --border:  #343946;
+    --text:    #d7dae0;
+    --muted:   #9aa1ac;
+    --heading: #eef0f4;
+    --green:   #7dd3a0;
+    --dim:     #6fae8d;
+    --dimmer:  #2b2f37;
+    --amber:   #dcae63;
+    --red:     #e08087;
+    --blue:    #7fb2e5;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+    font-size: 16px;
+    line-height: 1.65;
+    padding: 48px 24px;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  .page { max-width: 900px; margin: 0 auto; }
+
+  /* ── HEADER ── */
+  .masthead {
+    text-align: center;
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 40px 32px;
+    margin-bottom: 48px;
+    background: var(--panel);
+  }
+
+  .title {
+    font-size: 34px;
+    font-weight: 700;
+    color: var(--heading);
+    letter-spacing: 1px;
+  }
+  .subtitle {
+    color: var(--muted);
+    font-size: 13px;
+    letter-spacing: 2px;
+    margin-top: 10px;
+  }
+  .tagline {
+    color: var(--muted);
+    font-size: 15px;
+    margin-top: 14px;
+  }
+
+  /* ── SECTION ── */
+  section {
+    margin-bottom: 36px;
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    background: var(--panel);
+    overflow: hidden;
+  }
+
+  .section-header {
+    background: var(--panel-2);
+    border-bottom: 1px solid var(--border);
+    padding: 14px 24px;
+    font-size: 14px;
+    font-weight: 600;
+    letter-spacing: 1px;
+    color: var(--heading);
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+  .section-header .icon { color: var(--muted); }
+
+  .section-body { padding: 28px; }
+
+  /* ── GRID ── */
+  .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
+  .grid-3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 20px; }
+  @media (max-width: 680px) {
+    .grid-2, .grid-3 { grid-template-columns: 1fr; }
+  }
+
+  /* ── CARDS ── */
+  .card {
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 18px;
+    background: var(--panel-2);
+  }
+  .card-title {
+    color: var(--heading);
+    font-size: 14px;
+    font-weight: 600;
+    letter-spacing: 0.5px;
+    border-bottom: 1px solid var(--border);
+    padding-bottom: 10px;
+    margin-bottom: 12px;
+  }
+  .card p, .card li { color: var(--text); font-size: 14px; }
+  .card ul { padding-left: 18px; }
+  .card li { margin-bottom: 5px; }
+
+  /* ── ENEMY CARDS ── */
+  .enemy-card {
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 18px;
+    background: var(--panel-2);
+  }
+  .enemy-name {
+    font-size: 15px;
+    font-weight: 600;
+    color: var(--red);
+    margin-bottom: 10px;
+  }
+  .stat-row { display: flex; justify-content: space-between; margin-bottom: 3px; font-size: 13px; }
+  .stat-label { color: var(--muted); }
+  .stat-value { color: var(--text); }
+  .stat-bar {
+    height: 5px;
+    background: var(--dimmer);
+    border-radius: 3px;
+    margin: 6px 0 10px;
+    position: relative;
+    overflow: hidden;
+  }
+  .stat-fill { height: 100%; background: var(--green); border-radius: 3px; }
+  .enemy-note {
+    font-size: 13px;
+    color: var(--muted);
+    border-top: 1px solid var(--border);
+    padding-top: 10px;
+    margin-top: 10px;
+  }
+
+  /* ── ABILITY CARDS ── */
+  .ability-card {
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 16px;
+    background: var(--panel-2);
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+  .ability-name { color: var(--heading); font-weight: 600; font-size: 14px; }
+  .ability-stats { display: flex; gap: 12px; flex-wrap: wrap; }
+  .ability-stat { font-size: 12px; }
+  .ability-stat .label { color: var(--muted); }
+  .ability-stat .val { color: var(--amber); font-weight: 600; }
+  .ability-desc { font-size: 13px; color: var(--text); }
+  .ability-tip { font-size: 13px; color: var(--muted); border-top: 1px solid var(--border); padding-top: 8px; margin-top: 4px; }
+
+  /* ── MILESTONE TABLE ── */
+  table { width: 100%; border-collapse: collapse; font-size: 14px; }
+  th {
+    background: var(--panel-2);
+    color: var(--heading);
+    font-size: 12px;
+    font-weight: 600;
+    letter-spacing: 1px;
+    padding: 10px 12px;
+    text-align: left;
+  }
+  td { padding: 10px 12px; border-bottom: 1px solid var(--border); vertical-align: top; }
+  tr:last-child td { border-bottom: none; }
+  .ms-done   { color: var(--text); }
+  .ms-next   { color: var(--text); }
+  .ms-future { color: var(--muted); }
+  .ms-badge {
+    display: inline-block;
+    padding: 2px 8px;
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 0.5px;
+    border: 1px solid;
+    border-radius: 10px;
+    margin-right: 4px;
+  }
+  .badge-done   { border-color: var(--green); color: var(--green); }
+  .badge-next   { border-color: var(--amber); color: var(--amber); }
+  .badge-future { border-color: var(--muted); color: var(--muted); }
+
+  /* ── STORY FLOW ── */
+  .flow { font-size: 14px; }
+  .flow-node {
+    border: 1px solid var(--border);
+    border-left: 3px solid var(--border);
+    border-radius: 8px;
+    padding: 12px 16px;
+    margin-bottom: 6px;
+    position: relative;
+    background: var(--panel-2);
+  }
+  .flow-node.start   { border-left-color: var(--green); }
+  .flow-node.branch  { border-left-color: var(--amber); margin-left: 24px; }
+  .flow-node.combat  { border-left-color: var(--red);   margin-left: 24px; }
+  .flow-node.scan    { border-left-color: var(--blue);  margin-left: 24px; }
+  .flow-node.end     { border-left-color: var(--muted); }
+  .flow-label {
+    font-size: 12px;
+    font-weight: 600;
+    letter-spacing: 1px;
+    margin-bottom: 4px;
+  }
+  .flow-node.start  .flow-label { color: var(--green); }
+  .flow-node.branch .flow-label { color: var(--amber); }
+  .flow-node.combat .flow-label { color: var(--red); }
+  .flow-node.scan   .flow-label { color: var(--blue); }
+  .flow-node.end    .flow-label { color: var(--muted); }
+  .flow-node p { color: var(--text); font-size: 14px; }
+  .flow-connector {
+    color: var(--muted);
+    padding-left: 14px;
+    font-size: 13px;
+    margin: 2px 0;
+  }
+  .choice-tag {
+    display: inline-block;
+    background: var(--dimmer);
+    color: var(--text);
+    border-radius: 4px;
+    padding: 1px 8px;
+    font-size: 12px;
+    margin-right: 4px;
+  }
+  .flag-tag {
+    display: inline-block;
+    border: 1px solid var(--dim);
+    color: var(--dim);
+    border-radius: 4px;
+    padding: 1px 8px;
+    font-size: 12px;
+    margin-left: 4px;
+  }
+
+  /* ── HARDWARE SCAN ── */
+  .scan-row {
+    display: flex;
+    gap: 0;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    overflow: hidden;
+    margin-bottom: 12px;
+  }
+  .scan-hw {
+    width: 110px;
+    flex-shrink: 0;
+    padding: 12px;
+    background: var(--panel-2);
+    border-right: 1px solid var(--border);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 4px;
+  }
+  .scan-icon { font-size: 22px; }
+  .scan-hw-name { font-size: 12px; font-weight: 600; letter-spacing: 1px; color: var(--heading); }
+  .scan-body { padding: 14px 18px; flex: 1; }
+  .scan-body .real { font-size: 13px; color: var(--muted); margin-bottom: 4px; }
+  .scan-body .narrative { font-size: 14px; color: var(--text); margin-bottom: 6px; }
+  .scan-body .outcome-good { font-size: 13px; color: var(--green); }
+  .scan-body .outcome-bad  { font-size: 13px; color: var(--amber); }
+
+  /* ── STORY WRITING AREA ── */
+  .write-area {
+    border: 1px dashed var(--border);
+    border-radius: 8px;
+    padding: 16px;
+    margin-top: 12px;
+    background: rgba(0, 0, 0, 0.15);
+  }
+  .write-area p {
+    color: var(--muted);
+    font-size: 13px;
+    font-style: italic;
+  }
+  .write-prompt {
+    color: var(--text);
+    font-size: 13px;
+    font-style: normal !important;
+    font-weight: 500;
+    margin-bottom: 8px;
+  }
+  .write-prompt::before { content: '✎ '; color: var(--muted); }
+
+  /* ── C LEARNING ── */
+  .lesson-row { display: flex; gap: 16px; margin-bottom: 12px; align-items: flex-start; }
+  .lesson-num {
+    font-size: 17px;
+    font-weight: 700;
+    color: var(--muted);
+    width: 36px;
+    flex-shrink: 0;
+    text-align: right;
+    padding-top: 2px;
+  }
+  .lesson-body { flex: 1; }
+  .lesson-title { color: var(--heading); font-size: 14px; font-weight: 600; }
+  .lesson-desc { color: var(--muted); font-size: 13px; }
+  .lesson-file { font-size: 12px; color: var(--dim); font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; margin-top: 2px; }
+
+  /* ── INLINE CODE ── */
+  code {
+    background: var(--dimmer);
+    border: 1px solid var(--border);
+    border-radius: 4px;
+    color: var(--green);
+    padding: 1px 6px;
+    font-size: 13px;
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  }
+
+  pre {
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    border-radius: 8px;
+    border: 1px solid var(--border);
+  }
+
+  /* ── FOOTER ── */
+  .footer {
+    text-align: center;
+    color: var(--muted);
+    font-size: 13px;
+    margin-top: 40px;
+    padding: 16px;
+    border-top: 1px solid var(--border);
+    letter-spacing: 1px;
+  }
+
+  /* ── DIVIDER ── */
+  hr { border: none; border-top: 1px solid var(--border); margin: 24px 0; }
+
+  h3 { color: var(--heading); font-size: 15px; font-weight: 600; letter-spacing: 0.5px; margin-bottom: 10px; }
+  p  { color: var(--text); font-size: 15px; margin-bottom: 10px; }
+  ul { padding-left: 20px; }
+  li { color: var(--text); font-size: 15px; margin-bottom: 5px; }
+  strong { color: var(--heading); font-weight: 600; }
+  em { color: var(--amber); font-style: italic; }
+
+  /* ── PAGED LAYOUT + NAV ── */
+  body { padding: 0; }
+  .app-shell { display: flex; min-height: 100vh; align-items: flex-start; }
+  .sidebar {
+    width: 240px; flex-shrink: 0; background: var(--panel);
+    border-right: 1px solid var(--border);
+    position: sticky; top: 0; height: 100vh; overflow-y: auto;
+    padding: 24px 0;
+  }
+  .sidebar-brand {
+    padding: 0 20px 18px; margin-bottom: 10px;
+    border-bottom: 1px solid var(--border);
+    font-size: 16px; font-weight: 700; color: var(--heading); letter-spacing: 1px;
+  }
+  .sidebar-brand span { display: block; font-size: 10px; font-weight: 400; color: var(--muted); letter-spacing: 2px; margin-top: 4px; }
+  .nav { display: flex; flex-direction: column; }
+  .nav-link {
+    padding: 9px 20px; color: var(--muted); text-decoration: none;
+    font-size: 12.5px; line-height: 1.4; letter-spacing: 0.5px;
+    border-left: 3px solid transparent; cursor: pointer; transition: background .12s, color .12s;
+  }
+  .nav-link:hover { color: var(--text); background: var(--panel-2); }
+  .nav-link.active { color: var(--heading); border-left-color: var(--green); background: var(--panel-2); }
+  .content { flex: 1; min-width: 0; max-width: 900px; margin: 0 auto; padding: 40px 24px; width: 100%; }
+  .doc-page { display: none; }
+  .doc-page.active { display: block; animation: pagefade .18s ease; }
+  @keyframes pagefade { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: none; } }
+  .nav-toggle {
+    display: none; width: 100%; margin-bottom: 16px; padding: 10px 14px;
+    background: var(--panel-2); border: 1px solid var(--border); border-radius: 8px;
+    color: var(--heading); font-size: 14px; cursor: pointer; text-align: left;
+  }
+  @media (max-width: 820px) {
+    .app-shell { flex-direction: column; }
+    .sidebar { position: static; width: 100%; height: auto; border-right: none; border-bottom: 1px solid var(--border); }
+    .sidebar.collapsed .nav { display: none; }
+    .content { padding: 20px 16px; }
+    .nav-toggle { display: block; }
+  }
+</style>
+</head>
+<body>
+<div class="app-shell">
+    <aside class="sidebar" id="sidebar">
+      <div class="sidebar-brand">GHOST PROTOCOL<span>DESIGN DOC</span></div>
+      <nav class="nav">
+        <a data-page="overview" class="nav-link">Overview</a>
+        <a data-page="concept" class="nav-link">CONCEPT</a>
+        <a data-page="build-milestones" class="nav-link">BUILD MILESTONES</a>
+        <a data-page="the-world" class="nav-link">THE WORLD</a>
+        <a data-page="characters" class="nav-link">CHARACTERS</a>
+        <a data-page="story-flow" class="nav-link">STORY FLOW</a>
+        <a data-page="hardware-scan-mechanics" class="nav-link">HARDWARE SCAN MECHANICS</a>
+        <a data-page="built-mechanics" class="nav-link">BUILT MECHANICS</a>
+        <a data-page="level-design" class="nav-link">LEVEL DESIGN</a>
+        <a data-page="dialogue-system" class="nav-link">DIALOGUE SYSTEM</a>
+        <a data-page="combat-system" class="nav-link">COMBAT SYSTEM</a>
+        <a data-page="story-flags-reference" class="nav-link">STORY FLAGS REFERENCE</a>
+        <a data-page="c-learning-roadmap" class="nav-link">C LEARNING ROADMAP</a>
+        <a data-page="project-file-structure" class="nav-link">PROJECT FILE STRUCTURE</a>
+        <a data-page="your-story-notes" class="nav-link">YOUR STORY NOTES</a>
+      </nav>
+    </aside>
+    <main class="content">
+      <button class="nav-toggle" id="navToggle">☰ Sections</button>
+
+
+  <!-- ══════════════════════════════════════════════════════════ -->
+  <!-- MASTHEAD                                                   -->
+  <!-- ══════════════════════════════════════════════════════════ -->
+  <section class="doc-page active" id="overview">
+  <div class="masthead">
+    <div class="title">GHOST PROTOCOL</div>
+    <div class="subtitle">FLIPPER ZERO · CYBERPUNK RPG · GAME DESIGN DOCUMENT</div>
+    <div class="tagline">A rogue netrunner. A final contract. Three layers of MegaCorp security standing between you and freedom.</div>
+  </div>
+
+  <!-- ══════════════════════════════════════════════════════════ -->
+  <!-- CONCEPT                                                    -->
+  <!-- ══════════════════════════════════════════════════════════ -->
+  </section>
+
+  <section class="doc-page" id="concept">
+    <div class="section-header"><span class="icon">·</span> CONCEPT</div>
+    <div class="section-body">
+      <div class="grid-2">
+        <div>
+          <h3>THE DEVICE IS THE PROP</h3>
+          <p>Ghost Protocol is a turn-based cyberpunk RPG that runs on the Flipper Zero — a hacking tool that fits in your pocket. The game treats the Flipper as a diegetic object: you are a netrunner, and the Flipper <em>is your hacking deck</em>.</p>
+          <p>The hardware scanners become gameplay mechanics. You physically scan real-world objects — NFC cards, key fobs, IR remotes — to extract intel, bypass security, and uncover hidden story branches. The screen (128×64 monochrome) becomes a terminal from 2089.</p>
+        </div>
+        <div>
+          <h3>DISPLAY SPECS</h3>
+          <div class="card">
+            <div class="card-title">FLIPPER ZERO HARDWARE</div>
+            <ul>
+              <li><strong>Screen:</strong> 128 × 64 pixels, monochrome</li>
+              <li><strong>Colours:</strong> Black and white only (dithering for shading)</li>
+              <li><strong>Buttons:</strong> Up / Down / Left / Right / OK / Back</li>
+              <li><strong>NFC:</strong> 13.56 MHz — tap any contactless card</li>
+              <li><strong>Sub-GHz:</strong> 315/433/868 MHz — any key fob or remote</li>
+              <li><strong>Infrared:</strong> IR receiver — any TV/appliance remote</li>
+              <li><strong>RAM:</strong> 256 KB (careful with allocations)</li>
+              <li><strong>Flash:</strong> 1 MB (story text lives here safely)</li>
+            </ul>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ══════════════════════════════════════════════════════════ -->
+  <!-- BUILD MILESTONES                                           -->
+  <!-- ══════════════════════════════════════════════════════════ -->
+  <section class="doc-page" id="build-milestones">
+    <div class="section-header"><span class="icon">·</span> BUILD MILESTONES</div>
+    <div class="section-body">
+      <table>
+        <tr>
+          <th>#</th>
+          <th>MILESTONE</th>
+          <th>WHAT YOU BUILD</th>
+          <th>C CONCEPTS LEARNED</th>
+          <th>STATUS</th>
+        </tr>
+        <tr class="ms-done">
+          <td>1</td>
+          <td>Title Screen</td>
+          <td>GHOST PROTOCOL logo, blinking cursor, Back exits</td>
+          <td>#include, #define, enum, struct, pointers, malloc/free, ViewPort, timers, message queues</td>
+          <td><span class="ms-badge badge-done">DONE</span></td>
+        </tr>
+        <tr class="ms-done">
+          <td>2</td>
+          <td>Story Intro</td>
+          <td>Scrollable intro text, OK transitions, scene state machine</td>
+          <td>Scene dispatch enum, arrays of strings, scroll clamping, unsigned int pitfalls</td>
+          <td><span class="ms-badge badge-done">DONE</span></td>
+        </tr>
+        <tr class="ms-next">
+          <td>3</td>
+          <td>Game State Debug</td>
+          <td>A debug screen printing player HP/energy/flags live</td>
+          <td>snprintf, reading struct fields, bitmask flag display</td>
+          <td><span class="ms-badge badge-next">NEXT</span></td>
+        </tr>
+        <tr class="ms-future">
+          <td>4</td>
+          <td>Dialogue System</td>
+          <td>NPC conversations, branching choices, story flags</td>
+          <td>Const arrays in flash, struct initializers, bitmask set/check, text wrapping</td>
+          <td><span class="ms-badge badge-future">PENDING</span></td>
+        </tr>
+        <tr class="ms-future">
+          <td>5</td>
+          <td>Combat System</td>
+          <td>Turn-based fights, HP bars, 3 abilities, 3 enemy types</td>
+          <td>LCG random numbers, integer arithmetic for damage, HP bar math, state machine for turns</td>
+          <td><span class="ms-badge badge-future">PENDING</span></td>
+        </tr>
+        <tr class="ms-future">
+          <td>6</td>
+          <td>Explore Hub</td>
+          <td>Location menu, connects all scenes, navigation</td>
+          <td>Menu cursor, location ID system, return_scene pattern</td>
+          <td><span class="ms-badge badge-future">PENDING</span></td>
+        </tr>
+        <tr class="ms-future">
+          <td>7</td>
+          <td>NFC Scan Scene</td>
+          <td>Tap any NFC card → story flag unlocked</td>
+          <td>Async hardware callbacks, nfc_scanner API, timeout with furi_get_tick()</td>
+          <td><span class="ms-badge badge-future">PENDING</span></td>
+        </tr>
+        <tr class="ms-future">
+          <td>8</td>
+          <td>Sub-GHz Scan Scene</td>
+          <td>Press a key fob → bypass Security Sentry</td>
+          <td>furi_hal_subghz API, frequency setup, RX callback</td>
+          <td><span class="ms-badge badge-future">PENDING</span></td>
+        </tr>
+        <tr class="ms-future">
+          <td>9</td>
+          <td>IR Scan Scene</td>
+          <td>Point any remote at Flipper → reveal boss location</td>
+          <td>Infrared HAL, pulse timing, protocol detection</td>
+          <td><span class="ms-badge badge-future">PENDING</span></td>
+        </tr>
+        <tr class="ms-future">
+          <td>10</td>
+          <td>Pixel Art Portraits</td>
+          <td>32×32 XBM art for player, 3 enemies, NPCs</td>
+          <td>XBM bitmap format, canvas_draw_xbm_bitmap(), asset pipeline</td>
+          <td><span class="ms-badge badge-future">PENDING</span></td>
+        </tr>
+        <tr class="ms-future">
+          <td>11</td>
+          <td>Polish</td>
+          <td>Vibration feedback, victory/defeat sounds, credits screen</td>
+          <td>NotificationApp, Furi notification sequences</td>
+          <td><span class="ms-badge badge-future">PENDING</span></td>
+        </tr>
+      </table>
+    </div>
+  </section>
+
+  <!-- ══════════════════════════════════════════════════════════ -->
+  <!-- STORY WORLD                                                -->
+  <!-- ══════════════════════════════════════════════════════════ -->
+  <section class="doc-page" id="the-world">
+    <div class="section-header"><span class="icon">·</span> THE WORLD — SECTOR 7, 2089</div>
+    <div class="section-body">
+      <div class="grid-2">
+        <div>
+          <h3>SETTING</h3>
+          <p>MegaCorp has owned Sector 7 for thirty years. Every camera, every door lock, every transit payment terminal runs on MegaCorp firmware. The corp doesn't govern — it operates. Citizens are users. Dissent is a terms-of-service violation.</p>
+          <p>Underground, a black market of netrunners, fixers, and street surgeons keeps things moving. You are GHOST — a runner with a clean record (meaning: no record at all). You work through a handler called ZERO-K, identity unknown, always encrypted.</p>
+
+          <div class="write-area">
+            <p class="write-prompt">EXPAND THE WORLD (your notes):</p>
+            <p>What does Sector 7 look like physically? (rain-soaked alleys? corporate towers? underground tunnels?)</p>
+            <br>
+            <p>What does MegaCorp actually produce or control?</p>
+            <br>
+            <p>Are there factions beyond MegaCorp and the underground?</p>
+          </div>
+        </div>
+        <div>
+          <h3>LOCATIONS IN THE GAME</h3>
+          <div class="card" style="margin-bottom:12px">
+            <div class="card-title">SECTOR 7 SLUMS — Starting Zone</div>
+            <p>Cramped corridors, dead neon signs, ZERO-K's encrypted drop point. The player starts here and receives the contract briefing.</p>
+          </div>
+          <div class="card" style="margin-bottom:12px">
+            <div class="card-title">CORP PERIMETER — Mid Zone</div>
+            <p>The edge of MegaCorp's controlled territory. Checkpoints, patrol droids, and a lone guard who might look the other way for the right price.</p>
+          </div>
+          <div class="card">
+            <div class="card-title">VAULT LEVEL — Final Zone</div>
+            <p>The target server room. A Security Sentry guards the last door. The boss AI, ARCHON, monitors everything.</p>
+          </div>
+
+          <div class="write-area" style="margin-top:12px">
+            <p class="write-prompt">MORE LOCATIONS (your ideas):</p>
+            <p>Add zones, shortcuts, or secret areas here...</p>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ══════════════════════════════════════════════════════════ -->
+  <!-- CHARACTERS                                                 -->
+  <!-- ══════════════════════════════════════════════════════════ -->
+  <section class="doc-page" id="characters">
+    <div class="section-header"><span class="icon">·</span> CHARACTERS</div>
+    <div class="section-body">
+      <div class="grid-2">
+
+        <div class="card">
+          <div class="card-title">GHOST — THE PLAYER</div>
+          <ul>
+            <li><strong>Role:</strong> Rogue netrunner, no allegiance</li>
+            <li><strong>HP:</strong> 20 / Energy: 8</li>
+            <li><strong>Abilities:</strong> ICE Breaker, EMP Burst, Neural Spike</li>
+            <li><strong>Motivation:</strong> One last job, then disappear</li>
+          </ul>
+          <div class="write-area">
+            <p class="write-prompt">YOUR NOTES ON GHOST:</p>
+            <p>Why is this the last run? What happened before? Does Ghost have a personal stake in this contract?</p>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-title">ZERO-K — THE HANDLER</div>
+          <ul>
+            <li><strong>Role:</strong> Ghost's fixer, runs ops from the shadows</li>
+            <li><strong>Appears:</strong> Dialogue, story intro, story outro</li>
+            <li><strong>Personality:</strong> Cool, professional, possibly hiding something</li>
+            <li><strong>Key choice:</strong> Player can ally with or refuse ZERO-K</li>
+          </ul>
+          <div class="write-area">
+            <p class="write-prompt">YOUR NOTES ON ZERO-K:</p>
+            <p>Who is ZERO-K really? Ex-corp? Rival netrunner? AI? What do they want from Ghost beyond this job?</p>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-title">THE GUARD — CHECKPOINT NPC</div>
+          <ul>
+            <li><strong>Role:</strong> MegaCorp employee at the perimeter gate</li>
+            <li><strong>Interaction:</strong> Bribe (costs credits) or Sub-GHz scan to clone access badge</li>
+            <li><strong>If triggered:</strong> Calls in a Corp Droid encounter</li>
+          </ul>
+          <div class="write-area">
+            <p class="write-prompt">YOUR NOTES ON THE GUARD:</p>
+            <p>Is this person a villain or just someone doing a job? What's their name? Give them a line of dialogue that makes them feel real...</p>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-title">ARCHON — THE FINAL BOSS AI</div>
+          <ul>
+            <li><strong>Role:</strong> MegaCorp's facility management AI, final obstacle</li>
+            <li><strong>Mechanic:</strong> If <code>FLAG_BOSS_WARNED</code> is set, ARCHON has reinforced defenses (+10 HP, +2 DEF)</li>
+            <li><strong>Unlock:</strong> IR scan reveals ARCHON's broadcast frequency — knowing it gives a damage bonus</li>
+          </ul>
+          <div class="write-area">
+            <p class="write-prompt">YOUR NOTES ON ARCHON:</p>
+            <p>Is ARCHON purely a machine, or does it have something like a personality? What does it say when you hack it?</p>
+          </div>
+        </div>
+
+      </div>
+    </div>
+  </section>
+
+  <!-- ══════════════════════════════════════════════════════════ -->
+  <!-- STORY FLOW                                                 -->
+  <!-- ══════════════════════════════════════════════════════════ -->
+  <section class="doc-page" id="story-flow">
+    <div class="section-header"><span class="icon">·</span> STORY FLOW — BRANCHING NARRATIVE</div>
+    <div class="section-body">
+      <p style="margin-bottom:20px; color:var(--muted)">The story branches based on player choices and hardware scans. Story flags (bitmasks in the Player struct) track what's happened. A ✦ means a flag is set. Dashed boxes are areas for you to fill in.</p>
+
+      <div class="flow">
+
+        <div class="flow-node start">
+          <div class="flow-label">▶ SCENE: STORY INTRO</div>
+          <p>Scrolling intro text. Year 2089. MegaCorp owns Sector 7. ZERO-K has a contract. [OK to begin]</p>
+        </div>
+        <div class="flow-connector">↓</div>
+
+        <div class="flow-node start">
+          <div class="flow-label">▶ SCENE: EXPLORE — SECTOR 7 SLUMS</div>
+          <p>First location. Action menu: <strong>[Talk to ZERO-K]</strong> / <strong>[Check Terminal]</strong> / <strong>[Move to Perimeter]</strong></p>
+        </div>
+        <div class="flow-connector">↓ Talk to ZERO-K</div>
+
+        <div class="flow-node start">
+          <div class="flow-label">▶ DIALOGUE — ZERO-K BRIEFING (Node 1)</div>
+          <p>"Jack in, runner. MegaCorp has the sector locked. I need your ICE Breaker. There's a data chip hidden in the terminal — scan it."</p>
+        </div>
+        <div class="flow-connector">↓ Player choices:</div>
+
+        <div class="flow-node branch">
+          <div class="flow-label">✦ CHOICE A — Agree to help</div>
+          <p><span class="choice-tag">grants</span> <code>FLAG_ALLIED_ZERO</code> — ZERO-K gives coordinates, unlocks a shortcut dialogue branch later</p>
+        </div>
+        <div class="flow-connector" style="margin-left:24px">↓ leads to: NFC Scan (data chip)</div>
+
+        <div class="flow-node scan" style="margin-left:48px">
+          <div class="flow-label">◉ NFC SCAN — DATA CHIP</div>
+          <p>"Scanning for data chips..." — tap any NFC card.<br>
+          <span class="outcome-good" style="color:var(--green)">✓ Success → <code>FLAG_DATA_CHIP</code> set. ZERO-K rewards 20 credits. New dialogue branch unlocked.</span><br>
+          <span style="color:var(--amber)">✗ Skip/Timeout → No flag. ZERO-K withholds the reward. Info costs double later.</span></p>
+        </div>
+        <div class="flow-connector" style="margin-left:24px">↓</div>
+
+        <div class="flow-node branch">
+          <div class="flow-label">✦ CHOICE B — Refuse. Work alone.</div>
+          <p>No flag granted. ZERO-K goes cold. Some dialogue options become unavailable. ZERO-K may become hostile later if <code>FLAG_TRIGGERED_ALARM</code> is set.</p>
+          <div class="write-area">
+            <p class="write-prompt">EXPAND CHOICE B:</p>
+            <p>What does ZERO-K say if refused? Does refusing have bigger consequences down the line? Maybe ZERO-K sells Ghost out to MegaCorp...</p>
+          </div>
+        </div>
+
+        <div class="flow-connector">↓ Move to Corp Perimeter</div>
+
+        <div class="flow-node start">
+          <div class="flow-label">▶ SCENE: EXPLORE — CORP PERIMETER</div>
+          <p>Action menu: <strong>[Talk to Guard]</strong> / <strong>[Scan Credentials]</strong> / <strong>[Force Entry]</strong></p>
+        </div>
+        <div class="flow-connector">↓</div>
+
+        <div class="flow-node branch">
+          <div class="flow-label">✦ CHOICE: Talk to Guard</div>
+          <p>Guard dialogue — options depend on credits and flags.</p>
+        </div>
+        <div class="flow-connector" style="margin-left:24px">↓ sub-choices:</div>
+
+        <div class="flow-node branch" style="margin-left:48px">
+          <div class="flow-label">BRIBE (costs 30 credits)</div>
+          <p><span class="choice-tag">grants</span> <code>FLAG_PAID_GUARD</code> — guard lets you through, no fight</p>
+        </div>
+
+        <div class="flow-node scan" style="margin-left:48px">
+          <div class="flow-label">◉ SUB-GHz SCAN — ACCESS CREDENTIALS</div>
+          <p>"Intercepting RF transmission..." — press any key fob.<br>
+          <span style="color:var(--green)">✓ Success → <code>FLAG_ACCESS_CREDS</code>. Security Sentry encounter skippable.</span><br>
+          <span style="color:var(--amber)">✗ Skip → Must fight the Sentry.</span></p>
+        </div>
+
+        <div class="flow-node combat" style="margin-left:48px">
+          <div class="flow-label">⚔ FORCE ENTRY → COMBAT: CORP DROID</div>
+          <p>Triggers <code>FLAG_TRIGGERED_ALARM</code>. Guards reinforced. ZERO-K relationship damaged if FLAG_ALLIED_ZERO was set.</p>
+        </div>
+
+        <div class="flow-connector">↓ Reach Vault Level</div>
+
+        <div class="flow-node start">
+          <div class="flow-label">▶ SCENE: EXPLORE — VAULT LEVEL</div>
+          <p>Action menu: <strong>[Hack Terminal]</strong> / <strong>[Scan Environment]</strong> / <strong>[Approach Sentry]</strong></p>
+        </div>
+        <div class="flow-connector">↓</div>
+
+        <div class="flow-node scan">
+          <div class="flow-label">◉ IR SCAN — CORPORATE BROADCAST</div>
+          <p>"Intercepting infrared spectrum..." — point any remote at Flipper.<br>
+          <span style="color:var(--green)">✓ Success → <code>FLAG_CORP_BROADCAST</code>. ARCHON's frequency revealed — +4 bonus damage vs ARCHON.</span><br>
+          <span style="color:var(--amber)">✗ Skip → Bonus only available if FLAG_ALLIED_ZERO is also set.</span></p>
+        </div>
+        <div class="flow-connector">↓</div>
+
+        <div class="flow-node combat">
+          <div class="flow-label">⚔ COMBAT: SECURITY SENTRY</div>
+          <p>Skippable if <code>FLAG_ACCESS_CREDS</code> is set. Otherwise a tough fight (HP:60, DEF:5 — use ICE Breaker).</p>
+        </div>
+        <div class="flow-connector">↓</div>
+
+        <div class="flow-node combat">
+          <div class="flow-label">⚔ FINAL: ARCHON (Boss AI)</div>
+          <p>Stats scale based on <code>FLAG_BOSS_WARNED</code> and <code>FLAG_TRIGGERED_ALARM</code>. Bonus damage if <code>FLAG_CORP_BROADCAST</code> set.</p>
+          <div class="write-area">
+            <p class="write-prompt">DESIGN THE ARCHON FIGHT:</p>
+            <p>What makes this fight feel different from the others? Does ARCHON have a unique mechanic — like hacking back, draining energy, or shifting defenses each turn? What does ARCHON say?</p>
+          </div>
+        </div>
+        <div class="flow-connector">↓</div>
+
+        <div class="flow-node end">
+          <div class="flow-label">▶ ENDING — MULTIPLE OUTCOMES</div>
+          <p>The ending changes based on accumulated flags. Ghost escapes with the data. What happens next depends on choices made throughout.</p>
+          <div class="write-area">
+            <p class="write-prompt">WRITE THE ENDINGS (at least 3):</p>
+            <p><strong>Ending A (best):</strong> FLAG_ALLIED_ZERO + FLAG_DATA_CHIP + FLAG_CORP_BROADCAST → ?</p>
+            <br>
+            <p><strong>Ending B (neutral):</strong> Completed the run, mixed flags → ?</p>
+            <br>
+            <p><strong>Ending C (dark):</strong> FLAG_TRIGGERED_ALARM set, ZERO-K betrayed → ?</p>
+          </div>
+        </div>
+
+      </div>
+    </div>
+  </section>
+
+  <!-- ══════════════════════════════════════════════════════════ -->
+  <!-- HARDWARE SCANS                                             -->
+  <!-- ══════════════════════════════════════════════════════════ -->
+  <section class="doc-page" id="hardware-scan-mechanics">
+    <div class="section-header"><span class="icon">·</span> HARDWARE SCAN MECHANICS</div>
+    <div class="section-body">
+      <p style="margin-bottom:20px; color:var(--muted)">The player uses the Flipper's real hardware to interact with the world. Any NFC card works. Any key fob works. Any IR remote works. The game never requires a specific object.</p>
+
+      <div class="scan-row">
+        <div class="scan-hw"><div class="scan-icon">📡</div><div class="scan-hw-name">NFC</div></div>
+        <div class="scan-body">
+          <p class="real">REAL ACTION: Tap any contactless card (transit card, hotel key, bank card, NFC sticker)</p>
+          <p class="narrative">IN-GAME: "You interface your deck with a data chip. Corp intel extracted — CLASSIFIED."</p>
+          <p class="outcome-good">✓ Success → FLAG_DATA_CHIP set. ZERO-K reward unlocked. Info broker prices halved.</p>
+          <p class="outcome-bad">✗ Skip/30s timeout → No flag. Lesser story outcome. Info still available but costs more.</p>
+        </div>
+      </div>
+
+      <div class="scan-row">
+        <div class="scan-hw"><div class="scan-icon">📻</div><div class="scan-hw-name">SUB-GHz</div></div>
+        <div class="scan-body">
+          <p class="real">REAL ACTION: Press any 433 MHz key fob, RF remote, or garage opener near the Flipper</p>
+          <p class="narrative">IN-GAME: "Encrypted RF transmission intercepted. Access credentials acquired."</p>
+          <p class="outcome-good">✓ Success → FLAG_ACCESS_CREDS set. Security Sentry encounter skippable.</p>
+          <p class="outcome-bad">✗ Skip/30s timeout → Must fight the Sentry. No shortcut through the vault door.</p>
+        </div>
+      </div>
+
+      <div class="scan-row">
+        <div class="scan-hw"><div class="scan-icon">🔦</div><div class="scan-hw-name">INFRARED</div></div>
+        <div class="scan-body">
+          <p class="real">REAL ACTION: Point any TV remote or appliance remote at the Flipper and press a button</p>
+          <p class="narrative">IN-GAME: "Corporate broadcast intercepted on infrared spectrum. ARCHON's frequency isolated."</p>
+          <p class="outcome-good">✓ Success → FLAG_CORP_BROADCAST set. +4 damage bonus in ARCHON fight.</p>
+          <p class="outcome-bad">✗ Skip/30s timeout → Bonus only if FLAG_ALLIED_ZERO set (ZERO-K provides the data instead).</p>
+        </div>
+      </div>
+
+      <p style="color:var(--muted); font-size:13px; margin-top:12px">⚠ Every scan has a 30-second timeout and a [SKIP] option. The game is always completable without scanning — but scanning gives advantages and unlocks better story branches.</p>
+    </div>
+  </section>
+
+  <!-- ══════════════════════════════════════════════════════════ -->
+  <!-- BUILT HARDWARE MECHANICS                                    -->
+  <!-- ══════════════════════════════════════════════════════════ -->
+  <section class="doc-page" id="built-mechanics">
+    <div class="section-header"><span class="icon">·</span> BUILT MECHANICS — WORKING IN CODE NOW</div>
+    <div class="section-body">
+      <p style="margin-bottom:20px; color:var(--muted)">The three scans above are the original design target. Two hardware mechanics are now <strong>actually implemented and running on the device</strong> — documented here so level design can build on what really exists. The NFC-read and Sub-GHz scans remain planned stubs.</p>
+
+      <div class="grid-2">
+
+        <!-- IR DOSSIER SCAN -->
+        <div class="card">
+          <div class="card-title" style="display:flex; justify-content:space-between; align-items:center">
+            <span>🔦 IR DOSSIER SCAN</span>
+            <span class="ms-badge badge-done">BUILT</span>
+          </div>
+          <p style="font-size:13px"><strong>Fiction:</strong> ZER0-K couldn't transmit the real brief over an open channel — he burned it into the IR chip of the player's own TV remote at home. The player must find a remote and beam it at the Flipper to decode the dossier.</p>
+          <p style="font-size:13px"><strong>Real action:</strong> Point any household IR remote (TV, soundbar, A/C — any brand, any protocol) at the Flipper and press a button.</p>
+          <p class="outcome-good" style="font-size:13px">✓ Success → <code>FLAG_JOB_INTEL</code> set. Dossier text revealed; ZER0-K dialogue resumes at the decoded node.</p>
+          <p class="outcome-bad" style="font-size:13px">✗ Skip / 30s timeout → "NO SIGNAL" screen. Nothing lost — ask ZER0-K again to retry.</p>
+          <p style="font-size:13px; color:var(--muted); margin-top:8px">Reader mode: the Flipper listens on its IR receiver via <code>InfraredWorker</code>. Any decoded signal counts.</p>
+          <p class="lesson-file" style="margin-top:6px">scanners/scanner_ir.c · dialogue nodes 10–12</p>
+        </div>
+
+        <!-- NFC URL BEACON -->
+        <div class="card">
+          <div class="card-title" style="display:flex; justify-content:space-between; align-items:center">
+            <span>📡 NFC URL BEACON (SIGNAL CHIP)</span>
+            <span class="ms-badge badge-done">BUILT</span>
+          </div>
+          <p style="font-size:13px"><strong>Fiction:</strong> A pickup "signal chip." When the player activates it, the Flipper broadcasts a covert data burst — tap a phone to it and a hidden site opens. A bridge from the game world into the real one.</p>
+          <p style="font-size:13px"><strong>Real action:</strong> Player finds the <code>C</code> chip tile on the map, walks into it to pick it up, then presses <code>[OK]</code> to broadcast. They hold a phone to the Flipper's back and the phone offers to open the URL.</p>
+          <p class="outcome-good" style="font-size:13px">✓ Pickup → <code>FLAG_HAS_CHIP</code> set. Broadcasting emulates an NTAG213 with one NDEF URI record.</p>
+          <p style="font-size:13px; color:var(--muted); margin-top:8px">Tag mode: the Flipper stops being a reader and <em>becomes</em> an NFC tag (<code>nfc_listener</code>). No app or pairing on the phone. Destination URL is a one-line <code>#define</code>.</p>
+          <p class="lesson-file" style="margin-top:6px">beacon/nfc_beacon.c · current target: http://www.horakbooks.com</p>
+        </div>
+
+        <!-- BADUSB DATA CARD -->
+        <div class="card">
+          <div class="card-title" style="display:flex; justify-content:space-between; align-items:center">
+            <span>⌨ BADUSB DATA CARD</span>
+            <span class="ms-badge badge-done">BUILT</span>
+          </div>
+          <p style="font-size:13px"><strong>Fiction:</strong> An informant (MERIDIAN) hands the player a data card of clues ZER0-K won't share. Jacked into the apartment terminal, the card decrypts and the intel types itself onto the player's real screen.</p>
+          <p style="font-size:13px"><strong>Real action:</strong> Talk to the <code>N</code> informant to get the card, then walk into the <code>K</code> terminal tile. Plug the Flipper into a computer via USB, focus a text editor, press <code>[OK]</code> — the Flipper types the clue.</p>
+          <p class="outcome-good" style="font-size:13px">✓ Card taken → <code>FLAG_HAS_DATACARD</code> set. Terminal injects the clue as keystrokes.</p>
+          <p style="font-size:13px; color:var(--muted); margin-top:8px">Keyboard mode: the Flipper becomes a USB HID keyboard and <em>types</em> — it does not transfer a file. Works driverless on Mac/Windows/Linux; assumes a US layout. Clue text is a one-line block <code>#define</code>.</p>
+          <p class="lesson-file" style="margin-top:6px">badusb/badusb_inject.c · dialogue nodes 13–14</p>
+        </div>
+
+      </div>
+
+      <div class="card" style="margin-top:20px; background:rgba(0,0,0,0.15)">
+        <div class="card-title">THREE ROLES — WHY IT MATTERS FOR DESIGN</div>
+        <p style="font-size:13px">The Flipper plays three different roles, and each suggests different level moments:</p>
+        <ul style="font-size:13px">
+          <li><strong>READER (IR scan):</strong> the world gives the player something. Point/tap a real object → intel, access, a bonus. Good for <em>gates</em> and <em>rewards</em>.</li>
+          <li><strong>TAG (NFC beacon):</strong> the player emits into the world. Broadcast to a phone → a real webpage, ARG clue, or "planted" evidence. Good for <em>payoffs</em> and <em>real-world reach-outs</em>.</li>
+          <li><strong>KEYBOARD (BadUSB):</strong> the player pushes data onto a computer. Jack in → the intel types itself onto a real screen. Good for <em>lore drops</em> and <em>clue delivery</em> at a home/safehouse terminal.</li>
+        </ul>
+      </div>
+    </div>
+  </section>
+
+  <!-- ══════════════════════════════════════════════════════════ -->
+  <!-- LEVEL DESIGN — PLACING SCANS IN MISSIONS                    -->
+  <!-- ══════════════════════════════════════════════════════════ -->
+  <section class="doc-page" id="level-design">
+    <div class="section-header"><span class="icon">·</span> LEVEL DESIGN — PLACING SCANS IN MISSIONS</div>
+    <div class="section-body">
+      <p style="margin-bottom:20px; color:var(--muted)">How to weave these mechanics into each mission as we build it. The engine already exposes two hooks — a <strong>dialogue choice that launches a scan</strong> and a <strong>map tile the player picks up</strong> — so most of the work is design, not new code.</p>
+
+      <h3>THE THREE PLACEMENT PATTERNS</h3>
+      <div class="grid-3" style="margin-bottom:24px">
+        <div class="card">
+          <div class="card-title" style="color:var(--red)">🔒 GATE</div>
+          <p style="font-size:13px">A scan is the key to progress — but always give a costlier alternative so a missing remote never hard-blocks the player.</p>
+          <p style="font-size:13px; color:var(--muted)">Scan the credentials <em>or</em> fight the Sentry. Decode the dossier <em>or</em> pay a broker double.</p>
+        </div>
+        <div class="card">
+          <div class="card-title" style="color:var(--amber)">🎁 REWARD</div>
+          <p style="font-size:13px">The mission is completable without scanning, but a scan grants a bonus — credits, +damage, a shortcut, a lore reveal.</p>
+          <p style="font-size:13px; color:var(--muted)">IR decode → +4 vs ARCHON. NFC read → info broker half price.</p>
+        </div>
+        <div class="card">
+          <div class="card-title" style="color:var(--green)">📡 BEACON</div>
+          <p style="font-size:13px">The player broadcasts out. Use it as a mission <em>payoff</em>: a chip that opens a briefing site, a clue page, or the next chapter's teaser.</p>
+          <p style="font-size:13px; color:var(--muted)">Reach the safehouse → activate chip → real webpage opens.</p>
+        </div>
+      </div>
+
+      <h3>HOW TO ADD A SCAN TO A MISSION (READER)</h3>
+      <p style="color:var(--muted); font-size:13px; margin-bottom:12px">A scan is just a special dialogue choice. In <code>dialogue/dialogue_tree.c</code>, set three fields on the choice:</p>
+      <pre style="background:var(--panel-2); padding:16px; font-size:13px; color:var(--text); overflow-x:auto">{
+    .choice_text   = "&gt; Scan it. [IR]",
+    .next_node_id  = NODE_BRIEF_DECODED,  <span style="color:var(--muted)">// resume here ON SUCCESS ONLY</span>
+    .leads_to_scan = true,                <span style="color:var(--muted)">// &lt;- turns this choice into a scan</span>
+    .scan_type     = ScanTypeIR,          <span style="color:var(--muted)">// IR / NFC / SubGHz</span>
+}</pre>
+      <ul style="font-size:13px; margin-top:12px">
+        <li>On <strong>success</strong>, the granting flag is set (e.g. <code>FLAG_JOB_INTEL</code>) and the conversation jumps to <code>next_node_id</code>.</li>
+        <li>On <strong>skip / timeout</strong>, the player lands back on the offering node — so scans are never a dead end. Retry is free.</li>
+        <li>Gate the <em>next</em> step by giving later choices a <code>required_flag</code>. A choice whose flag isn't set simply doesn't appear.</li>
+      </ul>
+
+      <h3 style="margin-top:24px">HOW TO PLACE A PICKUP / BEACON (TAG)</h3>
+      <p style="color:var(--muted); font-size:13px; margin-bottom:12px">Drop a single letter into the mission's ASCII grid in <code>explore/explore_map.c</code>. Walking into it runs the interaction:</p>
+      <div class="scan-row">
+        <div class="scan-hw"><div class="scan-icon">C</div><div class="scan-hw-name">CHIP</div></div>
+        <div class="scan-body">
+          <p class="real">PLACE: change any floor <code>.</code> to <code>C</code> in an area's tile grid (keep rows exactly 21 chars).</p>
+          <p class="narrative">PICKUP: walking into it sets <code>FLAG_HAS_CHIP</code>, clears the tile, shows "Got chip!". <code>[OK]</code> anywhere then broadcasts.</p>
+          <p class="outcome-good">Reuse the pattern for any pickup: add a tile letter, list it in <code>is_entity()</code>, handle it in the bump switch.</p>
+        </div>
+      </div>
+      <p style="color:var(--muted); font-size:13px; margin-top:12px">To point the beacon at a different site, edit one <code>#define</code> at the top of <code>beacon/nfc_beacon.c</code>. Each mission can hand out a chip aimed at its own page.</p>
+
+      <h3 style="margin-top:24px">HOW TO PLACE A BADUSB CLUE DROP (KEYBOARD)</h3>
+      <p style="color:var(--muted); font-size:13px; margin-bottom:12px">A two-part mechanic: an NPC hands over a data card, and a terminal jacks it in. Both reuse patterns you already have.</p>
+      <div class="scan-row">
+        <div class="scan-hw"><div class="scan-icon">N</div><div class="scan-hw-name">CONTACT</div></div>
+        <div class="scan-body">
+          <p class="real">PLACE: drop an <code>N</code> tile for the informant. Bumping it opens a dialogue node whose "take it" choice grants <code>FLAG_HAS_DATACARD</code>.</p>
+          <p class="narrative">Any NPC can hand out a card — it's just a dialogue choice with a <code>grants_flag</code>, exactly like the ZER0-K alliance flag.</p>
+        </div>
+      </div>
+      <div class="scan-row">
+        <div class="scan-hw"><div class="scan-icon">K</div><div class="scan-hw-name">TERMINAL</div></div>
+        <div class="scan-body">
+          <p class="real">PLACE: drop a <code>K</code> terminal tile in the home/safehouse. Bumping it checks for <code>FLAG_HAS_DATACARD</code> — if held, it opens the BadUSB scene; if not, it says "no data card".</p>
+          <p class="narrative">JACK IN: player plugs the Flipper into a computer, focuses a text editor, presses <code>[OK]</code>. The Flipper types the clue as keystrokes.</p>
+          <p class="outcome-good">Different terminals can carry different clues — swap the block <code>#define</code> in <code>badusb/badusb_inject.c</code>, or extend it to pick text by flag.</p>
+        </div>
+      </div>
+      <p style="color:var(--muted); font-size:13px; margin-top:12px">⚠ Keep clue text to letters, digits, and simple punctuation — a non-US keyboard layout on the host can mangle symbols like <code>@ " /</code>.</p>
+
+      <hr>
+
+      <h3>PER-HARDWARE DESIGN ROLES</h3>
+      <table>
+        <tr><th>HARDWARE</th><th>ROLE</th><th>BEST USED FOR</th><th>STATUS</th></tr>
+        <tr>
+          <td>🔦 Infrared (read)</td>
+          <td>Gate / Reward</td>
+          <td>Decoding hidden intel from a "planted" everyday object (remote). Feels like fieldcraft.</td>
+          <td><span class="ms-badge badge-done">BUILT</span></td>
+        </tr>
+        <tr>
+          <td>📡 NFC (tag / beacon)</td>
+          <td>Beacon / Payoff</td>
+          <td>Broadcasting to the player's phone — real webpages, ARG clues, chapter teasers.</td>
+          <td><span class="ms-badge badge-done">BUILT</span></td>
+        </tr>
+        <tr>
+          <td>⌨ BadUSB (keyboard)</td>
+          <td>Lore drop / Payoff</td>
+          <td>Typing decrypted clues onto the player's computer at a home/safehouse terminal.</td>
+          <td><span class="ms-badge badge-done">BUILT</span></td>
+        </tr>
+        <tr>
+          <td>📡 NFC (read)</td>
+          <td>Gate / Reward</td>
+          <td>Tapping a card as a keycard or data chip. Fast, satisfying, everyone owns a card.</td>
+          <td><span class="ms-badge badge-next">PLANNED</span></td>
+        </tr>
+        <tr>
+          <td>📻 Sub-GHz (read)</td>
+          <td>Gate</td>
+          <td>Cloning an access fob to bypass a guard/turret. Not everyone has a fob — keep it optional.</td>
+          <td><span class="ms-badge badge-future">PLANNED</span></td>
+        </tr>
+      </table>
+
+      <hr>
+
+      <h3>MISSION SCAN WORKSHEET</h3>
+      <p style="color:var(--muted); font-size:13px; margin-bottom:12px">Fill one of these out with me as we design each mission — it maps directly onto the code fields above.</p>
+      <div class="grid-2">
+        <div class="write-area">
+          <p class="write-prompt">Mission name / area:</p>
+          <p>&nbsp;</p>
+          <p class="write-prompt" style="margin-top:8px">Which hardware moment? (IR / NFC read / NFC beacon / BadUSB / Sub-GHz)</p>
+          <p>&nbsp;</p>
+          <p class="write-prompt" style="margin-top:8px">Pattern? (Gate / Reward / Beacon)</p>
+          <p>&nbsp;</p>
+        </div>
+        <div class="write-area">
+          <p class="write-prompt">Flag it grants:</p>
+          <p>&nbsp;</p>
+          <p class="write-prompt" style="margin-top:8px">Fallback if the player has no object to scan:</p>
+          <p>&nbsp;</p>
+          <p class="write-prompt" style="margin-top:8px">What the flag unlocks later (gated choice / bonus / ending):</p>
+          <p>&nbsp;</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ══════════════════════════════════════════════════════════ -->
+  <!-- DIALOGUE SYSTEM                                            -->
+  <!-- ══════════════════════════════════════════════════════════ -->
+  <section class="doc-page" id="dialogue-system">
+    <div class="section-header"><span class="icon">·</span> DIALOGUE SYSTEM — WRITING NPCs</div>
+    <div class="section-body">
+      <p style="margin-bottom:20px; color:var(--muted)">Every NPC conversation is a small tree of <strong>nodes</strong>. Each node is one screen: a speaker, up to three lines of text, and <strong>two choices</strong> (yes/no shape). The tiny 128×64 screen is the whole design constraint — write short, write sharp. <span class="ms-badge badge-done">BUILT</span></p>
+
+      <h3>THE SCREEN BUDGET</h3>
+      <p style="color:var(--muted); font-size:13px; margin-bottom:12px">Stay inside these limits or text clips off the edge:</p>
+      <div class="grid-2" style="margin-bottom:8px">
+        <div class="card">
+          <div class="card-title">ONE NODE = ONE SCREEN</div>
+          <ul style="font-size:13px">
+            <li><strong>Speaker name:</strong> ~15 chars, one line</li>
+            <li><strong>Body text:</strong> up to <strong>3 lines</strong>, ~<strong>21 chars</strong> each — break lines with <code>\n</code></li>
+            <li><strong>Two choices:</strong> ~<strong>18 chars</strong> each, including the <code>&gt; </code> prefix</li>
+          </ul>
+        </div>
+        <div class="card">
+          <div class="card-title">THE BINARY SHAPE</div>
+          <p style="font-size:13px">Each beat is one node. The two choices are almost always <strong>advance / accept</strong> vs <strong>deflect / decline</strong>. Chain nodes to make a real conversation — the player never sees more than two options.</p>
+          <p style="font-size:13px; color:var(--muted)">A choice with <code>next_node_id = 0</code> ends the talk.</p>
+        </div>
+      </div>
+
+      <h3 style="margin-top:24px">ANATOMY OF A NODE</h3>
+      <pre style="background:var(--panel-2); padding:16px; font-size:13px; color:var(--text); overflow-x:auto">{
+    .id           = NODE_DASH_INTRO,          <span style="color:var(--muted)">// unique number</span>
+    .speaker_name = "DASH",
+    .text         = "You're ZER0-K's\n"       <span style="color:var(--muted)">// \n = new line</span>
+                    "runner? SkyTone's\n"
+                    "got eyes on you.",
+    .choice_count = 2,
+    .choices = {
+        { .next_node_id = NODE_DASH_TIP, .choice_text = "&gt; Says who?",  .grants_flag = 0 },
+        { .next_node_id = 0,             .choice_text = "&gt; Move along.", .grants_flag = 0 },
+    },
+},</pre>
+      <ul style="font-size:13px; margin-top:12px">
+        <li><code>next_node_id</code> — which node the choice jumps to. <code>0</code> ends the conversation.</li>
+        <li><code>grants_flag</code> — set a story flag when this choice is picked (give an item, mark a decision). <code>0</code> = none.</li>
+        <li><code>required_flag</code> — hide this choice unless a flag is set. Great for options that only appear later.</li>
+        <li><code>leads_to_scan</code> / <code>leads_to_combat</code> — a choice can launch a hardware scan or a fight instead of more talk.</li>
+      </ul>
+
+      <hr>
+
+      <h3>ADDING AN NPC TO A LEVEL — 3 STEPS</h3>
+      <p style="color:var(--muted); font-size:13px; margin-bottom:12px">NPCs are data-driven: no engine edits. You place a person tile and point it at a conversation.</p>
+
+      <div class="lesson-row">
+        <div class="lesson-num">1</div>
+        <div class="lesson-body">
+          <div class="lesson-title">Place an <code>H</code> tile on the map</div>
+          <div class="lesson-desc">In <code>explore/explore_map.c</code>, change a floor <code>.</code> to <code>H</code> in the area's grid (keep every row exactly 21 chars). All NPCs render as <code>H</code>.</div>
+        </div>
+      </div>
+      <div class="lesson-row">
+        <div class="lesson-num">2</div>
+        <div class="lesson-body">
+          <div class="lesson-title">Point that tile at a dialogue node</div>
+          <div class="lesson-desc">Add one row to the area's <code>npcs</code> table — the position must match the tile you placed:</div>
+          <pre style="background:var(--panel-2); padding:12px; font-size:12.5px; color:var(--text); overflow-x:auto; margin-top:6px">.npc_count = 1,
+.npcs = {
+    { .x = 8, .y = 4, .node_id = DIALOGUE_NODE_DASH },
+},</pre>
+          <div class="lesson-desc" style="margin-top:4px">Up to <strong>6 NPCs per area</strong>, each drawn as <code>H</code>, each with its own talk.</div>
+        </div>
+      </div>
+      <div class="lesson-row">
+        <div class="lesson-num">3</div>
+        <div class="lesson-body">
+          <div class="lesson-title">Write the nodes</div>
+          <div class="lesson-desc">In <code>dialogue/dialogue_tree.c</code>, add the node(s) to <code>DIALOGUE_TABLE[]</code>. Give the entry node a public id in <code>dialogue_tree.h</code> (like <code>DIALOGUE_NODE_DASH</code>) so the map table can reference it. Copy the DASH block as a template.</div>
+        </div>
+      </div>
+
+      <div class="card" style="margin-top:16px; background:rgba(0,0,0,0.15)">
+        <div class="card-title">WORKED EXAMPLE — DASH (in the game now)</div>
+        <p style="font-size:13px">A two-beat lookout in the Entry Vestibule. Beat 1 hooks the player; beat 2 branches into an <em>accept</em> path (grants <code>FLAG_STREET_TIP</code>) and a <em>decline</em> path. Bump the <code>H</code> in the starting room to play it — it's the reference build for every NPC after it.</p>
+        <p class="lesson-file" style="margin-top:6px">dialogue/dialogue_tree.c · nodes 15–18 · explore_map.c area 0</p>
+      </div>
+
+      <hr>
+
+      <h3>WRITING TIPS FOR THE SMALL SCREEN</h3>
+      <ul style="font-size:14px">
+        <li><strong>One idea per node.</strong> If a line needs a fourth row, split it into a second node.</li>
+        <li><strong>Make the two choices feel different.</strong> Tone, not just content — "I owe you" vs "A trap?" tells the player who they're being.</li>
+        <li><strong>Lead choices with a verb or stance</strong>, e.g. <code>&gt; Says who?</code>, <code>&gt; Move along.</code> — short and in-character.</li>
+        <li><strong>End cleanly.</strong> A decline path should still get a one-line sign-off, not a dead stop.</li>
+        <li><strong>Use flags for consequence.</strong> A talk that grants a flag can change a later conversation, unlock a choice, or feed an ending.</li>
+      </ul>
+
+      <div class="write-area" style="margin-top:16px">
+        <p class="write-prompt">NPC ROSTER (fill in as you design levels):</p>
+        <p>Name · Area · What they're about · Yes-path → / No-path →</p>
+        <p>&nbsp;</p>
+        <p>&nbsp;</p>
+        <p>&nbsp;</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- ══════════════════════════════════════════════════════════ -->
+  <!-- COMBAT SYSTEM                                              -->
+  <!-- ══════════════════════════════════════════════════════════ -->
+  <section class="doc-page" id="combat-system">
+    <div class="section-header"><span class="icon">·</span> COMBAT SYSTEM</div>
+    <div class="section-body">
+      <h3 style="margin-bottom:16px">PLAYER ABILITIES (Hacking Tools)</h3>
+      <div class="grid-3">
+        <div class="ability-card">
+          <div class="ability-name">ICE BREAKER</div>
+          <div class="ability-stats">
+            <div class="ability-stat"><span class="label">DMG </span><span class="val">8–14</span></div>
+            <div class="ability-stat"><span class="label">ENERGY </span><span class="val">2</span></div>
+          </div>
+          <div class="ability-desc">Bypasses enemy defense entirely. Low energy cost.</div>
+          <div class="ability-tip">Best against high-DEF targets. Use on Sentry (DEF 5) and Corp Droid (DEF 2). Most energy-efficient tool.</div>
+        </div>
+        <div class="ability-card">
+          <div class="ability-name">EMP BURST</div>
+          <div class="ability-stats">
+            <div class="ability-stat"><span class="label">DMG </span><span class="val">4–8</span></div>
+            <div class="ability-stat"><span class="label">ENERGY </span><span class="val">3</span></div>
+            <div class="ability-stat"><span class="label">EFFECT </span><span class="val">STUN</span></div>
+          </div>
+          <div class="ability-desc">Stuns enemy — they skip their next attack turn.</div>
+          <div class="ability-tip">Low damage but the stun buys a free turn. Useful when HP is low. Forces a tactical decision each turn.</div>
+        </div>
+        <div class="ability-card">
+          <div class="ability-name">NEURAL SPIKE</div>
+          <div class="ability-stats">
+            <div class="ability-stat"><span class="label">DMG </span><span class="val">12–20</span></div>
+            <div class="ability-stat"><span class="label">ENERGY </span><span class="val">5</span></div>
+          </div>
+          <div class="ability-desc">Maximum damage. High energy cost.</div>
+          <div class="ability-tip">Can one-shot the Surveillance Drone. Expensive — save energy carefully. Best late in a fight.</div>
+        </div>
+      </div>
+
+      <hr>
+
+      <h3 style="margin-bottom:16px; margin-top:4px">ENEMIES</h3>
+      <div class="grid-3">
+        <div class="enemy-card">
+          <div class="enemy-name">CORP DROID</div>
+          <div class="stat-row"><span class="stat-label">HP</span><span class="stat-value">40</span></div>
+          <div class="stat-bar"><div class="stat-fill" style="width:50%"></div></div>
+          <div class="stat-row"><span class="stat-label">ATTACK</span><span class="stat-value">5–9</span></div>
+          <div class="stat-row"><span class="stat-label">DEFENSE</span><span class="stat-value">2</span></div>
+          <div class="stat-row"><span class="stat-label">STUN-ABLE</span><span class="stat-value">YES</span></div>
+          <div class="enemy-note">⚙ DEF 2 blocks all abilities except ICE Breaker. Teaches the player that ICE Breaker has a purpose beyond raw damage.</div>
+        </div>
+        <div class="enemy-card">
+          <div class="enemy-name">SURV. DRONE</div>
+          <div class="stat-row"><span class="stat-label">HP</span><span class="stat-value">25</span></div>
+          <div class="stat-bar"><div class="stat-fill" style="width:30%"></div></div>
+          <div class="stat-row"><span class="stat-label">ATTACK</span><span class="stat-value">7–12</span></div>
+          <div class="stat-row"><span class="stat-label">DEFENSE</span><span class="stat-value">0</span></div>
+          <div class="stat-row"><span class="stat-label">STUN-ABLE</span><span class="stat-value">YES</span></div>
+          <div class="enemy-note">⚡ Glass cannon — hits hard, dies fast. Neural Spike can one-shot it (12–20 dmg vs 25 HP). Tests whether the player saves energy for the right moment.</div>
+        </div>
+        <div class="enemy-card">
+          <div class="enemy-name">SEC. SENTRY</div>
+          <div class="stat-row"><span class="stat-label">HP</span><span class="stat-value">60</span></div>
+          <div class="stat-bar"><div class="stat-fill" style="width:75%"></div></div>
+          <div class="stat-row"><span class="stat-label">ATTACK</span><span class="stat-value">4–7</span></div>
+          <div class="stat-row"><span class="stat-label">DEFENSE</span><span class="stat-value">5</span></div>
+          <div class="stat-row"><span class="stat-label">STUN-ABLE</span><span class="stat-value">YES</span></div>
+          <div class="enemy-note">🛡 DEF 5 makes non-ICE-Breaker abilities nearly useless. Mandatory ICE Breaker usage. Bypassable entirely with <code>FLAG_ACCESS_CREDS</code> from Sub-GHz scan.</div>
+        </div>
+      </div>
+
+      <hr>
+
+      <h3>ENERGY REGENERATION</h3>
+      <p>Player regains 1 energy at the start of each player turn. Max energy is 8. This creates a resource management loop: spend too aggressively and you'll be stuck with only EMP Burst available. Plan 2–3 turns ahead.</p>
+
+      <h3 style="margin-top:16px">COMBAT SCREEN LAYOUT (128×64)</h3>
+      <pre style="background:var(--panel-2); padding:16px; font-size:13px; color:var(--text); overflow-x:auto">
+[Corp Droid]          HP: ████░░░░
+┌──────────┐  DEF: 2   Stun: NO
+│          │
+│  32×32   │  "ICE Breaker hits for 11 DMG"
+│  XBM art │
+└──────────┘
+─────────────────────────────────────────
+Your HP: ████░░   EN: ███░░░░░
+─────────────────────────────────────────
+▶ ICE Breaker  [2 EN]     ← selected (inverted)
+  EMP Burst    [3 EN]
+  Neural Spike [5 EN]        [FLEE]</pre>
+    </div>
+  </section>
+
+  <!-- ══════════════════════════════════════════════════════════ -->
+  <!-- STORY FLAGS REFERENCE                                      -->
+  <!-- ══════════════════════════════════════════════════════════ -->
+  <section class="doc-page" id="story-flags-reference">
+    <div class="section-header"><span class="icon">·</span> STORY FLAGS REFERENCE</div>
+    <div class="section-body">
+      <p style="margin-bottom:16px; color:var(--muted)">All flags live in one <code>uint32_t story_flags</code> field on the Player struct. 4 bytes total. 32 possible flags.</p>
+      <table>
+        <tr>
+          <th>FLAG</th>
+          <th>BIT</th>
+          <th>HOW SET</th>
+          <th>EFFECT</th>
+        </tr>
+        <tr>
+          <td><code>FLAG_ALLIED_ZERO</code></td>
+          <td>bit 0</td>
+          <td>Agree to help ZERO-K in dialogue</td>
+          <td>Unlocks shortcut dialogue. ZERO-K provides IR bonus if FLAG_CORP_BROADCAST not set.</td>
+        </tr>
+        <tr>
+          <td><code>FLAG_PAID_GUARD</code></td>
+          <td>bit 1</td>
+          <td>Bribe the perimeter guard (costs 30 credits)</td>
+          <td>Skips Corp Droid encounter at the checkpoint.</td>
+        </tr>
+        <tr>
+          <td><code>FLAG_TRIGGERED_ALARM</code></td>
+          <td>bit 2</td>
+          <td>Force Entry without paying or scanning</td>
+          <td>ARCHON is warned (+10 HP, +2 DEF). ZERO-K relationship damaged.</td>
+        </tr>
+        <tr>
+          <td><code>FLAG_DATA_CHIP</code></td>
+          <td>bit 3</td>
+          <td>NFC scan success</td>
+          <td>ZERO-K reward (+20 credits). Info broker half price. New dialogue branch with ZERO-K.</td>
+        </tr>
+        <tr>
+          <td><code>FLAG_ACCESS_CREDS</code></td>
+          <td>bit 4</td>
+          <td>Sub-GHz scan success</td>
+          <td>Security Sentry encounter becomes skippable. Vault door opens without combat.</td>
+        </tr>
+        <tr>
+          <td><code>FLAG_CORP_BROADCAST</code></td>
+          <td>bit 5</td>
+          <td>IR scan success</td>
+          <td>ARCHON's frequency revealed. +4 bonus damage on every attack in the ARCHON fight.</td>
+        </tr>
+        <tr>
+          <td><code>FLAG_HACKED_TERMINAL</code></td>
+          <td>bit 6</td>
+          <td>Interact with the corp terminal in the vault</td>
+          <td>Unlocks a secret dialogue option in the ending. May reveal lore about MegaCorp.</td>
+        </tr>
+        <tr>
+          <td><code>FLAG_BOSS_WARNED</code></td>
+          <td>bit 7</td>
+          <td>Set automatically if FLAG_TRIGGERED_ALARM is set</td>
+          <td>ARCHON starts combat with higher stats and an opening attack.</td>
+        </tr>
+        <tr class="ms-done">
+          <td><code>FLAG_JOB_INTEL</code> <span class="ms-badge badge-done">BUILT</span></td>
+          <td>bit 8</td>
+          <td>IR scan success — decoded ZER0-K's hidden dossier from a real remote</td>
+          <td>Reveals the true objective. Resumes ZER0-K dialogue at the decoded node.</td>
+        </tr>
+        <tr class="ms-done">
+          <td><code>FLAG_HAS_CHIP</code> <span class="ms-badge badge-done">BUILT</span></td>
+          <td>bit 9</td>
+          <td>Walked into the <code>C</code> signal-chip tile on the map</td>
+          <td>Enables <code>[OK]</code> to broadcast the NFC URL beacon to a phone.</td>
+        </tr>
+        <tr class="ms-done">
+          <td><code>FLAG_HAS_DATACARD</code> <span class="ms-badge badge-done">BUILT</span></td>
+          <td>bit 10</td>
+          <td>Took the data card from informant MERIDIAN (<code>N</code> tile dialogue)</td>
+          <td>Lets the <code>K</code> terminal jack in and type the clue over USB (BadUSB).</td>
+        </tr>
+      </table>
+      <p style="color:var(--muted); font-size:13px; margin-top:12px">Bits 11–31 are free. Add your own flags for your expanded story.</p>
+    </div>
+  </section>
+
+  <!-- ══════════════════════════════════════════════════════════ -->
+  <!-- C LEARNING ROADMAP                                         -->
+  <!-- ══════════════════════════════════════════════════════════ -->
+  <section class="doc-page" id="c-learning-roadmap">
+    <div class="section-header"><span class="icon">·</span> C LEARNING ROADMAP</div>
+    <div class="section-body">
+      <p style="margin-bottom:20px; color:var(--muted)">Every milestone teaches specific C concepts through code that does something visible. Never learn in the abstract — always learn by building a piece of the game.</p>
+
+      <div class="lesson-row"><div class="lesson-num">1</div><div class="lesson-body"><div class="lesson-title">#include, #define, types</div><div class="lesson-desc">Pulling in other files, compile-time constants, int/bool/char basics</div><div class="lesson-file">ghost_protocol.c — Milestone 1 ✅</div></div></div>
+      <div class="lesson-row"><div class="lesson-num">2</div><div class="lesson-body"><div class="lesson-title">typedef enum — named integer sets</div><div class="lesson-desc">Why EventTypeTick is better than writing 1. State machine foundation.</div><div class="lesson-file">ghost_protocol.c — Milestone 1 ✅</div></div></div>
+      <div class="lesson-row"><div class="lesson-num">3</div><div class="lesson-body"><div class="lesson-title">typedef struct — grouping data</div><div class="lesson-desc">AppEvent, App, Player. Bundling related values into one named type.</div><div class="lesson-file">ghost_protocol.c + game_state.h — Milestone 1 ✅</div></div></div>
+      <div class="lesson-row"><div class="lesson-num">4</div><div class="lesson-body"><div class="lesson-title">Pointers and void* casting</div><div class="lesson-desc">What a memory address is. Why the Flipper API passes void*. How to cast back safely.</div><div class="lesson-file">ghost_protocol.c — Milestone 1 ✅</div></div></div>
+      <div class="lesson-row"><div class="lesson-num">5</div><div class="lesson-body"><div class="lesson-title">malloc / free — heap memory</div><div class="lesson-desc">Stack vs heap. Every alloc needs a free. Reverse-order cleanup pattern.</div><div class="lesson-file">ghost_protocol.c — Milestone 1 ✅</div></div></div>
+      <div class="lesson-row"><div class="lesson-num">6</div><div class="lesson-body"><div class="lesson-title">Callbacks and function pointers</div><div class="lesson-desc">Passing a function as a parameter. How draw_callback/input_callback are registered.</div><div class="lesson-file">ghost_protocol.c — Milestone 1 ✅</div></div></div>
+      <div class="lesson-row"><div class="lesson-num">7</div><div class="lesson-body"><div class="lesson-title">Scene dispatch — finite state machine</div><div class="lesson-desc">enum + switch to run different behaviour per screen. The pattern behind every game.</div><div class="lesson-file">ghost_protocol.c — Milestone 2 ✅</div></div></div>
+      <div class="lesson-row"><div class="lesson-num">8</div><div class="lesson-body"><div class="lesson-title">Arrays of strings, sizeof trick</div><div class="lesson-desc">const char* lines[]. Counting array elements with sizeof/sizeof[0]. Scroll math.</div><div class="lesson-file">ghost_protocol.c — Milestone 2 ✅</div></div></div>
+      <div class="lesson-row"><div class="lesson-num">9</div><div class="lesson-body"><div class="lesson-title">snprintf — safe string formatting</div><div class="lesson-desc">Building strings like "HP: 18/20" at runtime. Why snprintf beats sprintf.</div><div class="lesson-file">ghost_protocol.c — Milestone 3</div></div></div>
+      <div class="lesson-row"><div class="lesson-num">10</div><div class="lesson-body"><div class="lesson-title">Const arrays in flash — data tables</div><div class="lesson-desc">static const DialogueNode[] living in flash not RAM. Struct initializers.</div><div class="lesson-file">dialogue_tree.c — Milestone 4</div></div></div>
+      <div class="lesson-row"><div class="lesson-num">11</div><div class="lesson-body"><div class="lesson-title">Bitmask flags — uint32_t as 32 booleans</div><div class="lesson-desc">|= to set, & to check, &= ~ to clear. 4 bytes instead of 32.</div><div class="lesson-file">dialogue_tree.c + game_state.h — Milestone 4</div></div></div>
+      <div class="lesson-row"><div class="lesson-num">12</div><div class="lesson-body"><div class="lesson-title">LCG random number generator</div><div class="lesson-desc">Integer arithmetic for RNG without stdlib. Why >> 16 gives better results than % n.</div><div class="lesson-file">combat_engine.c — Milestone 5</div></div></div>
+      <div class="lesson-row"><div class="lesson-num">13</div><div class="lesson-body"><div class="lesson-title">HP bar math</div><div class="lesson-desc">filled_width = (hp * bar_width) / hp_max. Integer division, no floats needed.</div><div class="lesson-file">scene_combat.c — Milestone 5</div></div></div>
+      <div class="lesson-row"><div class="lesson-num">14</div><div class="lesson-body"><div class="lesson-title">Async hardware callbacks</div><div class="lesson-desc">NFC scanner fires from interrupt context. Queue the event, don't block. Timeout with furi_get_tick().</div><div class="lesson-file">scanner_nfc.c — Milestone 7</div></div></div>
+      <div class="lesson-row"><div class="lesson-num">15</div><div class="lesson-body"><div class="lesson-title">XBM bitmap format</div><div class="lesson-desc">How pixel art is stored as C arrays. canvas_draw_xbm_bitmap(). The asset pipeline.</div><div class="lesson-file">assets/portraits/ — Milestone 10</div></div></div>
+    </div>
+  </section>
+
+  <!-- ══════════════════════════════════════════════════════════ -->
+  <!-- FILE STRUCTURE                                             -->
+  <!-- ══════════════════════════════════════════════════════════ -->
+  <section class="doc-page" id="project-file-structure">
+    <div class="section-header"><span class="icon">·</span> PROJECT FILE STRUCTURE</div>
+    <div class="section-body">
+      <pre style="background:var(--panel-2); padding:20px; font-size:13px; color:var(--text); line-height:1.8; overflow-x:auto">
+ghost_protocol/
+├── application.fam              ← App manifest (name, entry point, hardware reqs)
+├── game_state.h                 ← All structs: Player, Enemy, DialogueNode, ScanResult…
+├── ghost_protocol.c             ← Entry point, scene dispatch, main loop  ← YOU ARE HERE
+│
+├── scenes/
+│   ├── scene_story.c            ← Scrolling intro  ✅ (stub, logic in ghost_protocol.c M2)
+│   ├── scene_explore.c          ← Location hub + action menu  (M6)
+│   ├── scene_dialogue.c         ← NPC conversations + choices  (M4)
+│   ├── scene_scan.c             ← Hardware scan UI + timeout  (M7)
+│   ├── scene_scan_result.c      ← Scan outcome display  (M7)
+│   ├── scene_combat.c           ← Turn-based combat  (M5)
+│   └── scene_result.c           ← Victory / defeat screen  (M5)
+│
+├── combat/
+│   ├── combat_engine.h          ← Combat API declarations
+│   └── combat_engine.c          ← Damage calc, enemy templates, LCG RNG  (M5)
+│
+├── dialogue/
+│   ├── dialogue_tree.h          ← Dialogue API declarations
+│   └── dialogue_tree.c          ← All story nodes as static const array  (M4)
+│
+├── scanners/
+│   ├── scanner_nfc.h/c          ← NFC scan wrapper  (M7)
+│   ├── scanner_subghz.h/c       ← Sub-GHz scan wrapper  (M8)
+│   └── scanner_ir.h/c           ← IR scan wrapper  (M9)
+│
+└── assets/
+    ├── portraits/               ← 32×32 XBM pixel art  (M10)
+    │   ├── portrait_player.xbm
+    │   ├── portrait_corp_droid.xbm
+    │   ├── portrait_drone.xbm
+    │   └── portrait_sentry.xbm
+    └── icons/
+        └── icon_cursor_10x10.png  ← Launcher menu icon</pre>
+    </div>
+  </section>
+
+  <!-- ══════════════════════════════════════════════════════════ -->
+  <!-- YOUR STORY NOTES                                           -->
+  <!-- ══════════════════════════════════════════════════════════ -->
+  <section class="doc-page" id="your-story-notes">
+    <div class="section-header"><span class="icon">·</span> YOUR STORY NOTES</div>
+    <div class="section-body">
+      <div class="grid-2">
+        <div>
+          <h3>UNANSWERED STORY QUESTIONS</h3>
+          <p style="color:var(--muted); font-size:13px; margin-bottom:12px">These are the big questions to answer as you develop the story. The code can handle anything you decide — the flags are flexible.</p>
+          <div class="write-area">
+            <p class="write-prompt">Why is this Ghost's "last run"?</p>
+            <p>&nbsp;</p>
+            <p>&nbsp;</p>
+          </div>
+          <div class="write-area" style="margin-top:12px">
+            <p class="write-prompt">What data is Ghost extracting, and why does it matter?</p>
+            <p>&nbsp;</p>
+            <p>&nbsp;</p>
+          </div>
+          <div class="write-area" style="margin-top:12px">
+            <p class="write-prompt">Is ZERO-K trustworthy? What's their real goal?</p>
+            <p>&nbsp;</p>
+            <p>&nbsp;</p>
+          </div>
+          <div class="write-area" style="margin-top:12px">
+            <p class="write-prompt">What does "disappearing" mean for Ghost after the run?</p>
+            <p>&nbsp;</p>
+            <p>&nbsp;</p>
+          </div>
+        </div>
+        <div>
+          <h3>EXTRA NPCs / LOCATIONS</h3>
+          <div class="write-area">
+            <p class="write-prompt">NPC ideas (name, role, what they offer):</p>
+            <p>&nbsp;</p>
+            <p>&nbsp;</p>
+            <p>&nbsp;</p>
+          </div>
+          <div class="write-area" style="margin-top:12px">
+            <p class="write-prompt">Extra locations or secret areas:</p>
+            <p>&nbsp;</p>
+            <p>&nbsp;</p>
+          </div>
+          <div class="write-area" style="margin-top:12px">
+            <p class="write-prompt">Additional story flags you want to add:</p>
+            <p>&nbsp;</p>
+            <p>&nbsp;</p>
+          </div>
+          <div class="write-area" style="margin-top:12px">
+            <p class="write-prompt">Dialogue lines you want to include:</p>
+            <p>&nbsp;</p>
+            <p>&nbsp;</p>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- FOOTER -->
+  <div class="footer">
+    GHOST PROTOCOL · FLIPPER ZERO · GAME DESIGN DOCUMENT · v0.1
+    <br>MILESTONES COMPLETE: 2 / 11
+  </div>
+
+    </main>
+  </div>
+<script>
+  (function () {
+    var pages = Array.prototype.slice.call(document.querySelectorAll('.doc-page'));
+    var links = Array.prototype.slice.call(document.querySelectorAll('.nav-link'));
+    var sidebar = document.getElementById('sidebar');
+    function show(id) {
+      var found = false;
+      pages.forEach(function (p) { var on = p.id === id; p.classList.toggle('active', on); found = found || on; });
+      links.forEach(function (a) { a.classList.toggle('active', a.getAttribute('data-page') === id); });
+      if (found) window.scrollTo(0, 0);
+      return found;
+    }
+    links.forEach(function (a) {
+      a.addEventListener('click', function (e) {
+        e.preventDefault();
+        var id = a.getAttribute('data-page');
+        if (history.replaceState) history.replaceState(null, '', '#' + id);
+        show(id);
+        if (sidebar) sidebar.classList.add('collapsed');
+      });
+    });
+    var toggle = document.getElementById('navToggle');
+    if (toggle && sidebar) toggle.addEventListener('click', function () { sidebar.classList.toggle('collapsed'); });
+    var initial = location.hash ? location.hash.slice(1) : 'overview';
+    if (!show(initial)) show('overview');
+  })();
+</script>
+</body>
+</html>

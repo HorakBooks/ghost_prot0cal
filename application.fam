@@ -1,0 +1,41 @@
+# application.fam — App Manifest for Ghost Protocol
+#
+# This file tells the Flipper Build Tool (fbt) everything it needs
+# to compile and package your app as a .fap (Flipper Application Package).
+#
+# SYNTAX: Python-like, but it's actually a custom DSL read by fbt.
+# Each field is documented below.
+
+App(
+    # appid: A unique identifier for your app. No spaces, use underscores.
+    # This is used internally by the OS — it's not the display name.
+    appid = "ghost_protocol",
+
+    # name: What appears in the Flipper's Games menu.
+    name = "Bureau: Ghost Protocol",
+
+    # apptype: EXTERNAL means it runs from the SD card as a .fap file.
+    # This is what you want for most games and apps you build.
+    apptype = FlipperAppType.EXTERNAL,
+
+    # entry_point: The C function name that the OS calls to start your app.
+    # This MUST exactly match the function name in ghost_protocol.c.
+    entry_point = "ghost_protocol_main",
+
+    # requires: System services your app needs. "gui" is required for
+    # anything that draws on screen. We'll add "nfc", "subghz", and
+    # "infrared" in later milestones when we implement the scan scenes.
+    requires = ["gui"],
+
+    # stack_size: How much RAM (in bytes) to reserve for your app's
+    # call stack. 4KB is generous enough for our string buffers and
+    # recursive dialogue lookups. Increase to 8*1024 if you see crashes.
+    stack_size = 4 * 1024,
+
+    # fap_icon: The 10x10 pixel, 1-bit PNG that appears in the Games menu.
+    # We'll create this in Milestone 7 when we do pixel art assets.
+    # fap_icon = "assets/icons/icon_cursor_10x10.png",
+
+    # fap_category: Which submenu in the Flipper's app list to appear in.
+    fap_category = "Games",
+)

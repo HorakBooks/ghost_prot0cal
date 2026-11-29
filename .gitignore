@@ -1,0 +1,11 @@
+# uFBT build output
+.ufbt/
+
+# Compiled app
+*.fap
+*.elf
+*.map
+
+# macOS
+.DS_Store
+**/.DS_Store
